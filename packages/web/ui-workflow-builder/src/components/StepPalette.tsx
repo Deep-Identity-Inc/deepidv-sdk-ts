@@ -68,6 +68,8 @@ interface StepPaletteProps {
   stepPricing?: Record<string, StepPricing>;
   labels: WorkflowBuilderLabels;
   hideAdded?: boolean;
+  /** Once the workflow holds this many steps, no more can be added. */
+  maxSteps?: number;
   onAddStep: (stepId: string) => void;
 }
 
@@ -78,8 +80,10 @@ export function StepPalette({
   stepPricing,
   labels,
   hideAdded = true,
+  maxSteps,
   onAddStep,
 }: StepPaletteProps): React.ReactElement {
+  const limitReached = maxSteps !== undefined && workflowSteps.length >= maxSteps;
   const [search, setSearch] = useState('');
   const [categoryTab, setCategoryTab] = useState('All');
 
@@ -135,12 +139,18 @@ export function StepPalette({
         ))}
       </div>
 
+      {limitReached && (
+        <p className="deepidv--palette-limit">
+          A workflow can have at most {maxSteps} steps. Remove one to add another.
+        </p>
+      )}
+
       <div className="deepidv--palette-list">
         {filteredServices.map((step) => (
           <PaletteCard
             key={step.id}
             step={step}
-            disabled={disabledStepIds.includes(step.id)}
+            disabled={limitReached || disabledStepIds.includes(step.id)}
             pricing={stepPricing?.[step.id]}
             onAdd={onAddStep}
           />

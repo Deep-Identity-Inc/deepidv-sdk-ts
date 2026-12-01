@@ -80,6 +80,12 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.3
         version: 19.2.3(@types/react@19.2.16)
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
+      js-yaml:
+        specifier: ^4.1.1
+        version: 4.1.1
       jsdom:
         specifier: ^25.0.1
         version: 25.0.1

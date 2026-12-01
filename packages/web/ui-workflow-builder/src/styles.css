@@ -936,3 +936,178 @@
   border-radius: var(--deepidv-radius-sm);
   background-color: var(--deepidv-color-bg);
 }
+
+/* ----------------------------------------------------------------------
+   Save issues
+   ---------------------------------------------------------------------- */
+
+.deepidv--issues {
+  margin: 0;
+  padding: var(--deepidv-space-3) var(--deepidv-space-4);
+  border-bottom: 1px solid var(--deepidv-color-border);
+  border-left: 3px solid var(--deepidv-color-error);
+  background: color-mix(in srgb, var(--deepidv-color-error) 8%, var(--deepidv-color-bg));
+  color: var(--deepidv-color-text);
+  font-size: var(--deepidv-font-size-sm);
+}
+
+.deepidv--issues-title {
+  margin: 0 0 var(--deepidv-space-1);
+  font-weight: 600;
+}
+
+.deepidv--issues-list {
+  margin: 0;
+  padding-left: var(--deepidv-space-4);
+}
+
+.deepidv--issues-list li {
+  line-height: 1.5;
+}
+
+.deepidv--step-card[data-invalid='true'] {
+  border-color: var(--deepidv-color-error);
+}
+
+.deepidv--palette-limit {
+  margin: 0;
+  padding: var(--deepidv-space-2) var(--deepidv-space-4);
+  font-size: var(--deepidv-font-size-xs);
+  color: var(--deepidv-color-text-secondary);
+}
+
+/* ----------------------------------------------------------------------
+   Checklists, document rows and country age rules
+   ---------------------------------------------------------------------- */
+
+.deepidv--link-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--deepidv-color-primary);
+  font-size: var(--deepidv-font-size-xs);
+  font-weight: 600;
+  font-family: var(--deepidv-font-family);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.deepidv--link-btn:hover {
+  text-decoration: underline;
+}
+
+.deepidv--check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--deepidv-space-2);
+  padding: 2px 0;
+  font-size: var(--deepidv-font-size-sm);
+  color: var(--deepidv-color-text);
+  cursor: pointer;
+}
+
+.deepidv--check-row input {
+  flex-shrink: 0;
+  accent-color: var(--deepidv-color-primary);
+}
+
+.deepidv--multi-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--deepidv-space-2);
+}
+
+.deepidv--multi-toggle-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--deepidv-space-2);
+}
+
+.deepidv--multi-toggle-count {
+  font-size: var(--deepidv-font-size-xs);
+  color: var(--deepidv-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.deepidv--multi-toggle-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--deepidv-space-3);
+}
+
+.deepidv--multi-toggle-actions .deepidv--input {
+  flex: 1;
+  min-width: 0;
+}
+
+.deepidv--multi-toggle-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: var(--deepidv-space-2) var(--deepidv-space-3);
+  border: 1px solid var(--deepidv-color-border);
+  border-radius: var(--deepidv-radius-md);
+}
+
+.deepidv--multi-toggle-group + .deepidv--multi-toggle-group {
+  margin-top: var(--deepidv-space-2);
+}
+
+.deepidv--multi-toggle-group-label {
+  margin-bottom: 2px;
+  font-size: var(--deepidv-font-size-xs);
+  font-weight: 600;
+  color: var(--deepidv-color-text-secondary);
+}
+
+.deepidv--doc-card {
+  margin-bottom: var(--deepidv-space-2);
+  padding: var(--deepidv-space-2);
+  border: 1px solid var(--deepidv-color-border);
+  border-radius: var(--deepidv-radius-md);
+}
+
+.deepidv--doc-card-row {
+  display: flex;
+  align-items: center;
+  gap: var(--deepidv-space-2);
+  margin-bottom: var(--deepidv-space-2);
+}
+
+.deepidv--doc-card-row .deepidv--input {
+  flex: 1;
+  min-width: 0;
+}
+
+.deepidv--age-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--deepidv-space-2);
+}
+
+.deepidv--age-rule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--deepidv-space-2);
+  padding: var(--deepidv-space-2);
+  border: 1px solid var(--deepidv-color-border);
+  border-radius: var(--deepidv-radius-md);
+}
+
+.deepidv--age-rule-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.deepidv--age-rule-country {
+  font-size: var(--deepidv-font-size-sm);
+  font-weight: 600;
+  color: var(--deepidv-color-text);
+}
+
+.deepidv--age-rule-ages {
+  font-size: var(--deepidv-font-size-xs);
+  color: var(--deepidv-color-text-secondary);
+}

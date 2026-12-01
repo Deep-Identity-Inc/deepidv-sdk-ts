@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { Icon } from '@iconify/react';
+import type { WorkflowIssue } from '../api/types.js';
 import type {
   StepDefinition,
   StepPricing,
@@ -7,8 +8,15 @@ import type {
   WorkflowStep,
   WorkflowValue,
 } from '../types.js';
-import { COUPLED_STEPS } from '../data/constants.js';
-import { getStepGradient, getKeysToRemove, buildWorkflowFromTemplate } from '../utils/helpers.js';
+import { COUPLED_STEPS, STEP_PREREQUISITES } from '../data/constants.js';
+import { MAX_FAILURE_ATTEMPTS, MAX_WORKFLOW_STEPS } from '../api/types.js';
+import { toCreateWorkflowRequest, validateWorkflow } from '../api/toCreateWorkflowRequest.js';
+import {
+  getStepGradient,
+  getKeysToRemove,
+  buildWorkflowFromTemplate,
+  createStepInstance,
+} from '../utils/helpers.js';
 import { useLazyDefaults } from '../utils/useLazyDefaults.js';
 import { buildThemeStyle } from '../utils/theme.js';
 import { StepPalette } from './StepPalette.js';
@@ -24,6 +32,7 @@ interface StepCardProps {
   onDelete: () => void;
   availableSteps: StepDefinition[];
   disabled: boolean;
+  invalid: boolean;
   pricing?: StepPricing;
 }
 
@@ -35,6 +44,7 @@ function StepCard({
   onDelete,
   availableSteps,
   disabled,
+  invalid,
   pricing,
 }: StepCardProps): React.ReactElement {
   const stepDef = availableSteps.find((s) => s.id === step.id);
@@ -45,6 +55,7 @@ function StepCard({
     <div
       className="deepidv--step-card"
       data-selected={isSelected ? 'true' : undefined}
+      data-invalid={invalid ? 'true' : undefined}
       onClick={disabled ? undefined : onClick}
       style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
     >
@@ -83,12 +94,15 @@ function StepCard({
 // ----------------------------------------------------------------------
 
 const EMPTY_WORKFLOW: WorkflowValue = { name: '', steps: [] };
+const NO_ISSUES: WorkflowIssue[] = [];
+const RETRY_LIMIT_CHOICES = Array.from({ length: MAX_FAILURE_ATTEMPTS }, (_, i) => i + 1);
 
 export function WorkflowBuilder({
   defaultValue,
   value,
   onChange,
   onSave,
+  onInvalid,
   onBack,
   steps: stepsProp,
   templates: templatesProp,
@@ -147,43 +161,26 @@ export function WorkflowBuilder({
     (stepId: string) => {
       const stepDef = availableSteps.find((s) => s.id === stepId);
       if (!stepDef) return;
+      // The API accepts each step once per workflow.
+      if (workflow.steps.some((s) => s.id === stepId)) return;
 
-      const instanceId = `${stepId}-${String(Date.now())}`;
-      const newStep: WorkflowStep = {
-        id: stepDef.id,
-        label: stepDef.label,
-        icon: stepDef.icon,
-        instanceId,
-        ...(stepDef.propertyGroups
-          ? { propertyGroups: structuredClone(stepDef.propertyGroups) }
-          : {}),
-      };
-
-      const coupledIds = COUPLED_STEPS[stepId] ?? [];
-      const coupledSteps: WorkflowStep[] = [];
-      for (const coupledId of coupledIds) {
-        const alreadyExists = workflow.steps.some((s) => s.id === coupledId);
-        if (!alreadyExists) {
-          const coupledDef = availableSteps.find((s) => s.id === coupledId);
-          if (coupledDef) {
-            coupledSteps.push({
-              id: coupledDef.id,
-              label: coupledDef.label,
-              icon: coupledDef.icon,
-              instanceId: `${coupledId}-${String(Date.now())}`,
-              ...(coupledDef.propertyGroups
-                ? { propertyGroups: structuredClone(coupledDef.propertyGroups) }
-                : {}),
-            });
-          }
-        }
+      const newStep = createStepInstance(stepDef);
+      const before: WorkflowStep[] = [];
+      const after: WorkflowStep[] = [];
+      for (const coupledId of COUPLED_STEPS[stepId] ?? []) {
+        if (workflow.steps.some((s) => s.id === coupledId)) continue;
+        const coupledDef = availableSteps.find((s) => s.id === coupledId);
+        if (!coupledDef) continue;
+        // A step this one depends on has to sit earlier in the workflow.
+        const target = STEP_PREREQUISITES[stepId] === coupledId ? before : after;
+        target.push(createStepInstance(coupledDef));
       }
 
-      setWorkflow((prev) => ({
-        ...prev,
-        steps: [...prev.steps, newStep, ...coupledSteps],
-      }));
-      setSelectedStepId(instanceId);
+      const added = [...before, newStep, ...after];
+      if (workflow.steps.length + added.length > MAX_WORKFLOW_STEPS) return;
+
+      setWorkflow((prev) => ({ ...prev, steps: [...prev.steps, ...added] }));
+      setSelectedStepId(newStep.instanceId);
     },
     [workflow.steps, availableSteps, setWorkflow],
   );
@@ -253,6 +250,32 @@ export function WorkflowBuilder({
     e.dataTransfer.dropEffect = 'copy';
   }, []);
 
+  // --- Save ---
+  const issues = useMemo(() => validateWorkflow(workflow), [workflow]);
+  // Issues stay hidden until the first save attempt, then update as the user fixes them.
+  const [saveAttempted, setSaveAttempted] = useState(false);
+  const visibleIssues = saveAttempted ? issues : NO_ISSUES;
+
+  const failureSettings = workflow.failureSettings;
+  const retryLimitValue = !failureSettings
+    ? 'default'
+    : failureSettings.active
+      ? String(failureSettings.maxAttempts ?? 3)
+      : 'off';
+  const invalidInstanceIds = useMemo(
+    () => new Set(visibleIssues.map((issue) => issue.instanceId)),
+    [visibleIssues],
+  );
+
+  const save = useCallback(() => {
+    setSaveAttempted(true);
+    if (issues.length > 0) {
+      onInvalid?.(issues);
+      return;
+    }
+    onSave?.(toCreateWorkflowRequest(workflow), workflow);
+  }, [issues, workflow, onSave, onInvalid]);
+
   return (
     <div className="deepidv--workflow-builder" style={{ height, ...themeStyle }}>
       {/* Header */}
@@ -278,6 +301,31 @@ export function WorkflowBuilder({
                 }}
                 style={{ minWidth: 240 }}
               />
+            </div>
+            <div className="deepidv--select-wrapper">
+              <select
+                className="deepidv--select"
+                aria-label={labels.retryLimit ?? 'Retry limit'}
+                value={retryLimitValue}
+                onChange={(e) => {
+                  const choice = e.target.value;
+                  setWorkflow((prev) => {
+                    const next: WorkflowValue = { ...prev };
+                    if (choice === 'default') delete next.failureSettings;
+                    else if (choice === 'off') next.failureSettings = { active: false };
+                    else next.failureSettings = { active: true, maxAttempts: Number(choice) };
+                    return next;
+                  });
+                }}
+              >
+                <option value="default">Retry limit: default (3 attempts)</option>
+                {RETRY_LIMIT_CHOICES.map((attempts) => (
+                  <option key={attempts} value={String(attempts)}>
+                    Retry limit: {attempts} {attempts === 1 ? 'attempt' : 'attempts'}
+                  </option>
+                ))}
+                <option value="off">Retry limit: off (unlimited)</option>
+              </select>
             </div>
             <div className="deepidv--select-wrapper">
               <select
@@ -312,13 +360,7 @@ export function WorkflowBuilder({
           </div>
 
           <div className="deepidv--header-actions">
-            <button
-              type="button"
-              className="deepidv--btn deepidv--btn-primary"
-              onClick={() => {
-                onSave?.(workflow);
-              }}
-            >
+            <button type="button" className="deepidv--btn deepidv--btn-primary" onClick={save}>
               {labels.save ?? 'Save Workflow'}
             </button>
           </div>
@@ -326,7 +368,22 @@ export function WorkflowBuilder({
       )}
 
       {renderToolbar && (
-        <div className="deepidv--header">{renderToolbar({ workflow, setWorkflow, onSave })}</div>
+        <div className="deepidv--header">
+          {renderToolbar({ workflow, setWorkflow, save, issues })}
+        </div>
+      )}
+
+      {visibleIssues.length > 0 && (
+        <div className="deepidv--issues" role="alert">
+          <p className="deepidv--issues-title">
+            {labels.issuesTitle ?? 'This workflow cannot be saved yet'}
+          </p>
+          <ul className="deepidv--issues-list">
+            {visibleIssues.map((issue, index) => (
+              <li key={index}>{issue.message}</li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {/* Main Content */}
@@ -338,6 +395,7 @@ export function WorkflowBuilder({
             disabledStepIds={disabledStepIds}
             stepPricing={stepPricing}
             labels={labels}
+            maxSteps={MAX_WORKFLOW_STEPS}
             onAddStep={addStep}
           />
         )}
@@ -397,6 +455,7 @@ export function WorkflowBuilder({
                         }}
                         availableSteps={availableSteps}
                         disabled={disabled}
+                        invalid={invalidInstanceIds.has(key)}
                         pricing={stepPricing?.[step.id]}
                       />
                     </div>
