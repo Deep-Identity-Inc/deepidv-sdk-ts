@@ -159,7 +159,26 @@ export type { AdverseMediaHandle, AdverseMediaWaitOptions } from './asyncJobHand
 export type { AsyncJobStatus, AsyncJobSnapshot } from './asyncJobs.types.js';
 export { AsyncJobStatusSchema, AsyncJobSnapshotSchema } from './asyncJobs.types.js';
 
-// NOTE: Sessions, Document, Face, Identity, Screening, AsyncJobs classes are
-// NOT exported. Consumers access them exclusively through client.sessions,
-// client.document, client.face, client.identity, client.screening, and
-// client.asyncJobs (per D-01, API-05).
+// ---------------------------------------------------------------------------
+// 11. Crypto screening types, schemas and error helper
+// ---------------------------------------------------------------------------
+export type {
+  CryptoChain,
+  CryptoErrorCode,
+  CryptoScreenWalletInput,
+  CryptoScreenResult,
+  CryptoSignal,
+} from './crypto.types.js';
+export {
+  CRYPTO_CHAIN_IDS,
+  CRYPTO_ERROR_CODES,
+  CryptoChainSchema,
+  CryptoScreenWalletInputSchema,
+  CryptoScreenResultSchema,
+} from './crypto.types.js';
+export { getCryptoErrorCode } from './crypto.js';
+
+// NOTE: Sessions, Document, Face, Identity, Screening, CryptoScreening, AsyncJobs
+// classes are NOT exported. Consumers access them exclusively through
+// client.sessions, client.document, client.face, client.identity,
+// client.screening, client.crypto, and client.asyncJobs (per D-01, API-05).
