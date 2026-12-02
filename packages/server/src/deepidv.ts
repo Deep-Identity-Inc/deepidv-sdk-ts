@@ -23,6 +23,7 @@ import { Document } from './document.js';
 import { Face } from './face.js';
 import { Identity } from './identity.js';
 import { Screening } from './screening.js';
+import { CryptoScreening } from './crypto.js';
 import { AsyncJobs } from './asyncJobs.js';
 
 // ---------------------------------------------------------------------------
@@ -140,6 +141,13 @@ export class DeepIDV {
   readonly screening: Screening;
 
   /**
+   * Crypto screening namespace. Provides synchronous crypto wallet screening.
+   *
+   * @remarks Access via `client.crypto.screenWallet(...)`.
+   */
+  readonly crypto: CryptoScreening;
+
+  /**
    * Async-jobs namespace. Provides direct access to long-running server-side
    * job state — primarily for callers who persisted a `jobId` and want to
    * resume polling later. Most callers should use the typed handle returned
@@ -186,6 +194,7 @@ export class DeepIDV {
     this.identity = new Identity(httpClient, uploader);
     this.asyncJobs = asyncJobs;
     this.screening = new Screening(httpClient, asyncJobs);
+    this.crypto = new CryptoScreening(httpClient);
   }
 
   /**
