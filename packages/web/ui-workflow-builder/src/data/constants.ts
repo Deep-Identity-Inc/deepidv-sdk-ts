@@ -5,9 +5,15 @@
 export const COUPLED_STEPS: Record<string, string[]> = {
   'bank-statement-upload': ['ai-bank-statement-analysis'],
   'ai-bank-statement-analysis': ['bank-statement-upload'],
-  'background-check': ['id-verification'],
-  'criminal-background-check': ['id-verification'],
-  'credit-check': ['id-verification'],
+};
+
+// ----------------------------------------------------------------------
+// Step prerequisites — the API rejects a step placed before the one it needs
+// ----------------------------------------------------------------------
+
+/** Maps a step id to the step that must appear earlier in the same workflow. */
+export const STEP_PREREQUISITES: Record<string, string> = {
+  'ai-bank-statement-analysis': 'bank-statement-upload',
 };
 
 // ----------------------------------------------------------------------
@@ -42,4 +48,13 @@ export const STEP_ICON_GRADIENTS: Record<string, string> = {
   kyb: 'linear-gradient(135deg, #8B6914, #C49B2A)',
   'white-label': 'linear-gradient(135deg, #5856D6, #AF52DE)',
   'address-verification': 'linear-gradient(135deg, #0781DF, #36A3F7)',
+  'face-liveness-consent-settings': 'linear-gradient(135deg, #AF52DE, #DA8FFF)',
+  'deep-age': 'linear-gradient(135deg, #FF9500, #FFBD44)',
+  'ip-jurisdiction': 'linear-gradient(135deg, #0781DF, #36A3F7)',
+  'vpn-detection': 'linear-gradient(135deg, #5856D6, #8B89E0)',
+  'injection-detection': 'linear-gradient(135deg, #FF3B30, #FF6B6B)',
+  'anti-cheat': 'linear-gradient(135deg, #FF9500, #FFBD44)',
+  'phone-trust-check': 'linear-gradient(135deg, #7C3AED, #A78BFA)',
+  'carrier-age-gate': 'linear-gradient(135deg, #7C3AED, #A78BFA)',
+  'phone-ownership-match': 'linear-gradient(135deg, #7C3AED, #A78BFA)',
 };

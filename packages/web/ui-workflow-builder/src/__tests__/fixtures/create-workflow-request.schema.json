@@ -1,0 +1,1177 @@
+{
+  "$comment": "GENERATED from deepidv-open-api infrastructure/ec2/open-api/openapi.yaml. Regenerate when the Create Workflow contract changes; do not edit by hand.",
+  "source": {
+    "repository": "Deep-Identity-Inc/deepidv-open-api",
+    "ref": "origin/main",
+    "commit": "a6d459df6c20e4789d5a9ead3c6c4cae52d4209c"
+  },
+  "components": {
+    "schemas": {
+      "CreateWorkflowRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "example": "KYC + Liveness"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["ID_VERIFICATION"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "age_restriction_mode": {
+                          "type": "string",
+                          "enum": ["slider", "country"]
+                        },
+                        "minimum_age": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "maximum_age": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "country_category_restrictions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "country": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "categories": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "minimumAge": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    }
+                                  },
+                                  "required": ["id", "label", "minimumAge"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["country", "categories"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "country_category_minimum_age": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "Accepted for Backoffice payload compatibility. In country mode the server derives the enforced value from the maximum minimumAge in country_category_restrictions, falling back to 18 when no category is selected."
+                        },
+                        "expiry_date_years": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4,
+                          "default": 2,
+                          "description": "Minimum time the ID must stay valid past the verification date. A mode, not a number of years: 0 = off (no minimum-validity check), 1 = 30 days, 2 = 60 days, 3 = 180 days, 4 = 365 days. Defaults to 2 when omitted."
+                        },
+                        "require_secondary_id": {
+                          "type": "boolean"
+                        },
+                        "require_tertiary_id": {
+                          "type": "boolean"
+                        },
+                        "face_front_photo_only": {
+                          "type": "boolean"
+                        },
+                        "require_front_only": {
+                          "type": "boolean"
+                        },
+                        "enable_fraud_analysis": {
+                          "type": "boolean",
+                          "description": "Must be true when escalation_type is nfc-passport or address-verification."
+                        },
+                        "escalation_type": {
+                          "type": "string",
+                          "enum": ["none", "nfc-passport", "address-verification"],
+                          "description": "Fraud-analysis escalation. Values other than none require enable_fraud_analysis: true."
+                        },
+                        "escalation_risk_threshold": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "accept_all_countries": {
+                          "type": "boolean"
+                        },
+                        "valid_countries": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "boolean"
+                          }
+                        },
+                        "valid_states": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "boolean"
+                          }
+                        },
+                        "id_confidence_threshold_enabled": {
+                          "type": "boolean"
+                        },
+                        "id_confidence_threshold": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "valid_id_types": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "boolean"
+                          }
+                        },
+                        "valid_id_types_by_country": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "boolean"
+                          }
+                        },
+                        "reverify_by_attestation_enabled": {
+                          "type": "boolean"
+                        },
+                        "reverify_min_confidence": {
+                          "type": "number",
+                          "minimum": 90,
+                          "maximum": 100,
+                          "description": "Minimum face-match confidence for the verify-app receipt re-verification flow. Has no effect on face-search re-verification (POST /v1/re-verifications), which uses a fixed platform threshold."
+                        },
+                        "instant_decision_enabled": {
+                          "type": "boolean",
+                          "description": "Decide the session deterministically when its last step completes: AUTO_APPROVE (public VERIFIED), DECLINED (public REJECTED) or SUBMITTED for manual review. Replaces the AI auto-decision for this workflow. Default false."
+                        },
+                        "instant_decision_face_match_threshold": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "Minimum ID↔selfie and ID↔liveness similarity for an instant approval. The 10 points below it go to manual review; lower scores are rejected. Default 90."
+                        },
+                        "instant_decision_ocr_confidence_threshold": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "Minimum OCR confidence for a printed date of birth or expiry date to count as read. A passport MRZ with valid check digits always counts. Default 90."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["FACE_LIVENESS"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "confidence_threshold": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "preferred_liveness_method": {
+                          "type": "string",
+                          "enum": ["FaceMovementChallenge", "FaceMovementAndLightChallenge"]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["FACE_LIVENESS_CONSENT_SETTINGS"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "face_liveness": {
+                          "type": "boolean"
+                        },
+                        "require_signature": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["AGE_ESTIMATION"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "age_restriction_mode": {
+                          "type": "string",
+                          "enum": ["slider", "country"]
+                        },
+                        "minimum_age": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "maximum_age": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "country_category_restrictions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "country": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "categories": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "minimumAge": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    }
+                                  },
+                                  "required": ["id", "label", "minimumAge"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["country", "categories"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "country_category_minimum_age": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "Accepted for Backoffice payload compatibility. In country mode the server derives the enforced value from the maximum minimumAge in country_category_restrictions, falling back to 18 when no category is selected."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["DEEPFAKE_DETECTION"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "mesh_visuals": {
+                          "type": "string",
+                          "enum": ["3d-ar-mesh", "no-mesh"]
+                        },
+                        "use_custom_word": {
+                          "type": "boolean"
+                        },
+                        "challenge_word": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "confidence_threshold": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "bfp_enabled": {
+                          "type": "boolean"
+                        },
+                        "device_integrity_enabled": {
+                          "type": "boolean"
+                        },
+                        "block_emulators": {
+                          "type": "boolean"
+                        },
+                        "block_headless_browsers": {
+                          "type": "boolean"
+                        },
+                        "soft_signal_sensitivity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "media_source_enabled": {
+                          "type": "boolean"
+                        },
+                        "block_virtual_cameras": {
+                          "type": "boolean"
+                        },
+                        "enable_challenge_response": {
+                          "type": "boolean"
+                        },
+                        "frame_timing_sensitivity": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 2
+                        },
+                        "challenge_pass_threshold": {
+                          "type": "string",
+                          "enum": ["2-of-3", "3-of-3"]
+                        },
+                        "environment_enabled": {
+                          "type": "boolean"
+                        },
+                        "edge_consistency_weight": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "lighting_coherence_weight": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "compression_artifact_weight": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "analysis_frequency": {
+                          "type": "string",
+                          "enum": ["every-frame", "every-3rd", "every-5th", "every-10th"]
+                        },
+                        "verdict_thresholds": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["DEEP_AGE"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "method": {
+                          "type": "string",
+                          "enum": ["quiz", "credit-card", "parent-connect"]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["ADDRESS_VERIFICATION"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "num_questions": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 10
+                        },
+                        "enable_address_escalation": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["TITLE_SEARCH"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "country": {
+                          "type": "string",
+                          "enum": ["usa"]
+                        },
+                        "enhanced_title_search": {
+                          "type": "boolean"
+                        },
+                        "location_info_fields": {
+                          "type": "object",
+                          "properties": {
+                            "subdivision": {
+                              "type": "boolean"
+                            },
+                            "latitude": {
+                              "type": "boolean"
+                            },
+                            "longitude": {
+                              "type": "boolean"
+                            },
+                            "county_fips": {
+                              "type": "boolean"
+                            },
+                            "township_range_section": {
+                              "type": "boolean"
+                            },
+                            "municipality_township": {
+                              "type": "boolean"
+                            },
+                            "census_tract": {
+                              "type": "boolean"
+                            },
+                            "census_block": {
+                              "type": "boolean"
+                            },
+                            "tract_number": {
+                              "type": "boolean"
+                            },
+                            "legal_book_page": {
+                              "type": "boolean"
+                            },
+                            "legal_lot": {
+                              "type": "boolean"
+                            },
+                            "legal_block": {
+                              "type": "boolean"
+                            },
+                            "map_reference_one": {
+                              "type": "boolean"
+                            },
+                            "map_reference_two": {
+                              "type": "boolean"
+                            },
+                            "neighborhood_name": {
+                              "type": "boolean"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["PEP_SANCTIONS"]
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["ADVERSE_MEDIA"]
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["IP_JURISDICTION"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "allowed_jurisdictions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "At least one of allowed_jurisdictions / blocked_jurisdictions must be non-empty; a step with both lists empty would allow every country and is rejected (400)."
+                        },
+                        "blocked_jurisdictions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "At least one of allowed_jurisdictions / blocked_jurisdictions must be non-empty; a step with both lists empty would allow every country and is rejected (400)."
+                        },
+                        "out_of_jurisdiction_action": {
+                          "type": "string",
+                          "enum": ["block", "flag", "step-up", "allow"]
+                        },
+                        "datacenter_ip_action": {
+                          "type": "string",
+                          "enum": ["block", "flag", "step-up", "allow"]
+                        },
+                        "trusted_ip_list": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          ]
+                        },
+                        "escalation_type": {
+                          "type": "string",
+                          "enum": ["none", "nfc-passport", "address-verification"]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["VPN_DETECTION"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "vpn_enabled": {
+                          "type": "boolean"
+                        },
+                        "vpn_action": {
+                          "type": "string",
+                          "enum": ["block", "flag", "step-up", "allow"]
+                        },
+                        "datacenter_enabled": {
+                          "type": "boolean"
+                        },
+                        "datacenter_action": {
+                          "type": "string",
+                          "enum": ["block", "flag", "step-up", "allow"]
+                        },
+                        "tor_enabled": {
+                          "type": "boolean"
+                        },
+                        "tor_action": {
+                          "type": "string",
+                          "enum": ["block", "flag", "step-up", "allow"]
+                        },
+                        "relay_enabled": {
+                          "type": "boolean",
+                          "description": "Detect Apple iCloud Private Relay egress IPs as their own type (RELAY). New configs default to true. Configs stored before this setting existed keep relay detection off, and updating other fields keeps it off; set relay_enabled to turn it on."
+                        },
+                        "relay_action": {
+                          "type": "string",
+                          "enum": ["block", "flag", "step-up", "allow"],
+                          "description": "Action on an iCloud Private Relay IP. New configs default to flag. Configs stored before this setting existed use their datacenter_action, and updating other fields keeps that."
+                        },
+                        "trusted_ip_list": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          ]
+                        },
+                        "trusted_asn_list": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          ]
+                        },
+                        "confidence_threshold": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "escalation_type": {
+                          "type": "string",
+                          "enum": ["none", "nfc-passport", "address-verification"]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["INJECTION_DETECTION"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "action_on_detection": {
+                          "type": "string",
+                          "enum": ["block", "flag", "step-up", "rechallenge", "allow"]
+                        },
+                        "automation_handling": {
+                          "type": "string",
+                          "enum": ["block", "flag", "step-up", "ignore"]
+                        },
+                        "confidence_threshold": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "escalation_type": {
+                          "type": "string",
+                          "enum": ["none", "nfc-passport", "address-verification"]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["ANTI_CHEAT"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "duplicate_enabled": {
+                          "type": "boolean"
+                        },
+                        "match_threshold": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "action_on_duplicate": {
+                          "type": "string",
+                          "enum": ["flag", "manual-review", "block", "allow"]
+                        },
+                        "multi_account_enabled": {
+                          "type": "boolean"
+                        },
+                        "signal_ip_enabled": {
+                          "type": "boolean"
+                        },
+                        "signal_ip_weight": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "signal_biometric_enabled": {
+                          "type": "boolean"
+                        },
+                        "signal_biometric_weight": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "signal_document_enabled": {
+                          "type": "boolean"
+                        },
+                        "signal_document_weight": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "signal_namedob_enabled": {
+                          "type": "boolean"
+                        },
+                        "signal_namedob_weight": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "signal_device_enabled": {
+                          "type": "boolean"
+                        },
+                        "signal_device_weight": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "link_sensitivity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "action_on_multi_account": {
+                          "type": "string",
+                          "enum": ["flag", "manual-review", "block", "allow"]
+                        },
+                        "self_exclusion_enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["CUSTOM_PROMPT"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "prompts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["text"],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1
+                        }
+                      },
+                      "required": ["prompts"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["CONSENT"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "consent_text": {
+                          "type": "string"
+                        },
+                        "require_signature": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["consent_text"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["BANK_STATEMENT_UPLOAD"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "account_type": {
+                          "type": "string",
+                          "enum": ["checking", "savings"]
+                        },
+                        "statement_period": {
+                          "type": "string",
+                          "enum": ["3", "6", "12"]
+                        },
+                        "country": {
+                          "type": "string",
+                          "enum": ["canada", "usa"]
+                        },
+                        "analysis_types": {
+                          "type": "object",
+                          "properties": {
+                            "transaction_categorization": {
+                              "type": "boolean"
+                            },
+                            "net_worth_assessment": {
+                              "type": "boolean"
+                            },
+                            "mortgage_qualification_report": {
+                              "type": "boolean"
+                            },
+                            "tenant_financial_screening": {
+                              "type": "boolean"
+                            },
+                            "fraud_anomaly_detection": {
+                              "type": "boolean"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["AI_BANK_STATEMENT_ANALYSIS"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["DOCUMENT_UPLOAD"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]+$"
+                              },
+                              "description": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "optional": {
+                                "type": "boolean"
+                              },
+                              "extractions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "prompt": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "parameter": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_]+$"
+                                    }
+                                  },
+                                  "required": ["prompt", "parameter"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["id", "description"],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1
+                        },
+                        "minimum_optional_uploads": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "enable_document_risk_analysis": {
+                          "type": "boolean"
+                        },
+                        "document_risk_threshold": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        }
+                      },
+                      "required": ["documents"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["WHITE_LABEL"]
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["PHONE_TRUST_CHECK"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "sensitivity": {
+                          "type": "string",
+                          "enum": ["low", "medium", "high"]
+                        },
+                        "action_on_trip": {
+                          "type": "string",
+                          "enum": ["flag", "step_up"],
+                          "description": "Action persisted by the Backoffice phone-intelligence builder. Phone steps use `step_up` rather than the generic enforcement value `step-up`."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["CARRIER_AGE_GATE"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "minimum_age": {
+                          "type": "number",
+                          "enum": [18],
+                          "description": "The carrier-backed gate currently supports age 18 only; other ages are rejected rather than treated as equivalent."
+                        },
+                        "action_on_trip": {
+                          "type": "string",
+                          "enum": ["flag", "step_up"],
+                          "description": "Action persisted by the Backoffice phone-intelligence builder. Phone steps use `step_up` rather than the generic enforcement value `step-up`."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["PHONE_OWNERSHIP_MATCH"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "strictness": {
+                          "type": "string",
+                          "enum": ["relaxed", "medium", "strict"]
+                        },
+                        "action_on_trip": {
+                          "type": "string",
+                          "enum": ["flag", "step_up"],
+                          "description": "Action persisted by the Backoffice phone-intelligence builder. Phone steps use `step_up` rather than the generic enforcement value `step-up`."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["PHONE_VERIFICATION"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "verification_prompt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": ["E_SIGNATURE"]
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "template_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "template_name": {
+                          "type": "string"
+                        },
+                        "template_signer_count": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "enum": [1]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [2]
+                            }
+                          ]
+                        },
+                        "include_sender_as_signer": {
+                          "type": "boolean"
+                        },
+                        "sender_role": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "allow_typed_signature": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["template_id", "template_signer_count"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["id", "config"]
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Ordered list of unique workflow steps. Max 10 steps; each id may appear at most once."
+          },
+          "failure_settings": {
+            "$ref": "#/components/schemas/WorkflowFailureSettingsRequest"
+          }
+        },
+        "required": ["name", "steps"],
+        "description": "Body for creating a workflow."
+      },
+      "WorkflowFailureSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Whether the retry cap is enforced. When false, applicants can retry without limit."
+          },
+          "max_attempts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Failed attempts allowed before the session fails (1-10). Required when active is true; defaults to 3 when active is false.",
+            "example": 3
+          }
+        },
+        "required": ["active"],
+        "additionalProperties": false,
+        "description": "Retry cap for the workflow. Omit to use the default: on, 3 attempts. When an applicant reaches the cap, the session fails."
+      }
+    }
+  }
+}

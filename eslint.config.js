@@ -16,6 +16,14 @@ export default tseslint.config(
     },
   },
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/*.config.*', 'examples/**', 'test/**'],
+    // `scripts/` holds plain-JS maintenance scripts that sit outside every tsconfig project.
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/*.config.*',
+      '**/scripts/**',
+      'examples/**',
+      'test/**',
+    ],
   },
 );

@@ -62,7 +62,31 @@ export function getKeysToRemove(stepKey: string, steps: WorkflowStep[]): Set<str
 }
 
 // ----------------------------------------------------------------------
-// Workflow serialization (for API output)
+// Step instances
+// ----------------------------------------------------------------------
+
+/**
+ * Creates a workflow step from a step definition, with its own copy of the
+ * definition's settings.
+ *
+ * @param definition - The step definition from the catalogue.
+ * @param instanceId - Id for the new step. Defaults to the step id plus a timestamp.
+ * @returns A step ready to add to a workflow's `steps`.
+ */
+export function createStepInstance(definition: StepDefinition, instanceId?: string): WorkflowStep {
+  return {
+    id: definition.id,
+    label: definition.label,
+    ...(definition.icon ? { icon: definition.icon } : {}),
+    instanceId: instanceId ?? `${definition.id}-${String(Date.now())}`,
+    ...(definition.propertyGroups
+      ? { propertyGroups: structuredClone(definition.propertyGroups) }
+      : {}),
+  };
+}
+
+// ----------------------------------------------------------------------
+// Workflow serialization (legacy)
 // ----------------------------------------------------------------------
 
 interface SerializedStep {
@@ -71,6 +95,12 @@ interface SerializedStep {
   config: Record<string, Record<string, unknown>>;
 }
 
+/**
+ * Flattens steps into the builder's own `config[groupId][settingId]` shape.
+ *
+ * @deprecated This is not the shape the deepidv API accepts. Use
+ * `toCreateWorkflowRequest`, which returns the exact `POST /v1/workflows` body.
+ */
 export function serializeWorkflowForSave(steps: WorkflowStep[]): SerializedStep[] {
   if (!Array.isArray(steps)) return [];
   return steps.map((step) => {
@@ -108,10 +138,7 @@ export function buildWorkflowFromTemplate(
   const steps: WorkflowStep[] = template.steps
     .map((stepId) => availableSteps.find((s) => s.id === stepId))
     .filter((s): s is StepDefinition => s !== undefined)
-    .map((step) => ({
-      ...structuredClone(step),
-      instanceId: `${step.id}-${String(Date.now())}`,
-    }));
+    .map((step) => createStepInstance(step));
 
   return { name: template.label, steps };
 }

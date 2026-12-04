@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { CreateWorkflowRequest, WorkflowIssue } from './api/types.js';
 
 // ----------------------------------------------------------------------
 // Step property types
@@ -18,10 +19,53 @@ export interface TextListItem {
   text: string;
 }
 
-export interface StepPropertyRequirement {
-  id: string;
-  notEquals: string | number | boolean;
+/** A labelled group of options, used by `multi-toggle` settings with long lists. */
+export interface StepPropertyOptionGroup {
+  label: string;
+  options: StepPropertyOption[];
 }
+
+/** One value to pull out of an uploaded document. */
+export interface DocumentExtraction {
+  /** Instruction describing the value to extract. */
+  prompt: string;
+  /** Name the extracted value is returned under. Letters, digits and underscores only. */
+  parameter: string;
+}
+
+/** One document requested by a Document Upload step. */
+export interface DocumentUploadItem {
+  /** Description shown to the applicant. */
+  text: string;
+  /** Upload slot id sent to the API. Derived from the list position when omitted. */
+  id?: string;
+  /** Whether the applicant may skip this document. */
+  optional?: boolean;
+  /** Values to extract from the document once uploaded. */
+  extractions?: DocumentExtraction[];
+}
+
+/** A category that a country age rule can apply to. */
+export interface AgeRestrictionCategory {
+  id: string;
+  label: string;
+}
+
+/** Legal minimum ages for one country. `null` means the category is prohibited there. */
+export interface AgeRestrictionCountry {
+  country: string;
+  ages: Record<string, number | null>;
+}
+
+/** One country's age rule, in the shape the API stores it. */
+export interface CountryAgeRule {
+  country: string;
+  categories: { id: string; label: string; minimumAge: number }[];
+}
+
+export type StepPropertyRequirement =
+  | { id: string; notEquals: string | number | boolean }
+  | { id: string; equals: string | number | boolean };
 
 export interface StepProperty {
   id: string;
@@ -35,11 +79,24 @@ export interface StepProperty {
     | 'text-list'
     | 'doc-upload'
     | 'hidden'
-    | 'form-fields';
+    | 'number'
+    | 'multi-toggle'
+    | 'country-age-rules';
   value: unknown;
   sublabel?: string;
+  /**
+   * Hides the setting unless another setting in the same group allows it. A string
+   * names a toggle that must be on; `{ id, notEquals }` hides it while that setting
+   * equals the value; `{ id, equals }` hides it unless that setting equals the value.
+   */
   requirement?: string | StepPropertyRequirement;
   options?: StepPropertyOption[];
+  /** Grouped options for `multi-toggle` settings. Takes precedence over `options`. */
+  optionGroups?: StepPropertyOptionGroup[];
+  /** Country data for `country-age-rules` settings. */
+  ageCountries?: AgeRestrictionCountry[];
+  /** Categories for `country-age-rules` settings. */
+  ageCategories?: AgeRestrictionCategory[];
   min?: number;
   max?: number;
   step?: number;
@@ -119,9 +176,19 @@ export interface WorkflowTemplate {
 // Workflow value (the full workflow state)
 // ----------------------------------------------------------------------
 
+/** How many failed attempts an applicant gets before the session fails. */
+export interface WorkflowFailureSettings {
+  /** Whether the retry cap is enforced. When false, applicants can retry without limit. */
+  active: boolean;
+  /** Failed attempts allowed (1-10). Required when `active` is true. */
+  maxAttempts?: number;
+}
+
 export interface WorkflowValue {
   name: string;
   steps: WorkflowStep[];
+  /** Retry cap for the workflow. Leave unset to use the API's default: on, 3 attempts. */
+  failureSettings?: WorkflowFailureSettings;
 }
 
 // ----------------------------------------------------------------------
@@ -143,6 +210,10 @@ export interface WorkflowBuilderLabels {
   noSelectionHint?: string;
   configureSettings?: string;
   noSettings?: string;
+  /** Accessible name of the retry limit control in the header. */
+  retryLimit?: string;
+  /** Heading of the banner listing why the workflow cannot be saved. */
+  issuesTitle?: string;
   categoryAll?: string;
   categoryVerify?: string;
   categoryDocs?: string;
@@ -152,7 +223,13 @@ export interface WorkflowBuilderLabels {
 export interface RenderToolbarArgs {
   workflow: WorkflowValue;
   setWorkflow: (updater: WorkflowValue | ((prev: WorkflowValue) => WorkflowValue)) => void;
-  onSave?: (workflow: WorkflowValue) => void;
+  /**
+   * Validates the workflow, then calls `onSave` with the `POST /v1/workflows` body, or
+   * `onInvalid` with the reasons it would be rejected.
+   */
+  save: () => void;
+  /** Reasons the current workflow would be rejected by the API. Empty when it is valid. */
+  issues: WorkflowIssue[];
 }
 
 // ----------------------------------------------------------------------
@@ -203,10 +280,20 @@ export interface WorkflowBuilderTheme {
 // ----------------------------------------------------------------------
 
 export interface WorkflowBuilderProps {
+  /** Initial workflow for uncontrolled use. Build one from an API workflow with `fromWorkflow`. */
   defaultValue?: WorkflowValue;
+  /** Current workflow for controlled use, in the builder's own shape. */
   value?: WorkflowValue;
+  /** Called on every edit with the workflow in the builder's own shape. */
   onChange?: (workflow: WorkflowValue) => void;
-  onSave?: (workflow: WorkflowValue) => void;
+  /**
+   * Called when the user saves a valid workflow. `request` is the exact body for
+   * `POST /v1/workflows` and can be sent unchanged; `workflow` is the builder's own
+   * shape, for consumers that persist editor state.
+   */
+  onSave?: (request: CreateWorkflowRequest, workflow: WorkflowValue) => void;
+  /** Called instead of `onSave` when the workflow would be rejected by the API. */
+  onInvalid?: (issues: WorkflowIssue[]) => void;
   onBack?: () => void;
 
   steps?: StepDefinition[];
