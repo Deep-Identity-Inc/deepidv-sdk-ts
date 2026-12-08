@@ -143,9 +143,9 @@ export class DeepIDV {
   /**
    * Crypto screening namespace. Provides synchronous crypto wallet screening.
    *
-   * @remarks Access via `client.crypto.screenWallet(...)`.
+   * @remarks Access via `client.cryptoScreening.screenWallet(...)`.
    */
-  readonly crypto: CryptoScreening;
+  readonly cryptoScreening: CryptoScreening;
 
   /**
    * Async-jobs namespace. Provides direct access to long-running server-side
@@ -194,7 +194,7 @@ export class DeepIDV {
     this.identity = new Identity(httpClient, uploader);
     this.asyncJobs = asyncJobs;
     this.screening = new Screening(httpClient, asyncJobs);
-    this.crypto = new CryptoScreening(httpClient);
+    this.cryptoScreening = new CryptoScreening(httpClient);
   }
 
   /**

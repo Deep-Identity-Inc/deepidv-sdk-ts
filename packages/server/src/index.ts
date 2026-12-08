@@ -164,6 +164,7 @@ export { AsyncJobStatusSchema, AsyncJobSnapshotSchema } from './asyncJobs.types.
 // ---------------------------------------------------------------------------
 export type {
   CryptoChain,
+  CryptoChainValue,
   CryptoErrorCode,
   CryptoScreenWalletInput,
   CryptoScreenResult,
@@ -172,7 +173,6 @@ export type {
 export {
   CRYPTO_CHAIN_IDS,
   CRYPTO_ERROR_CODES,
-  CryptoChainSchema,
   CryptoScreenWalletInputSchema,
   CryptoScreenResultSchema,
 } from './crypto.types.js';
@@ -181,4 +181,4 @@ export { getCryptoErrorCode } from './crypto.js';
 // NOTE: Sessions, Document, Face, Identity, Screening, CryptoScreening, AsyncJobs
 // classes are NOT exported. Consumers access them exclusively through
 // client.sessions, client.document, client.face, client.identity,
-// client.screening, client.crypto, and client.asyncJobs (per D-01, API-05).
+// client.screening, client.cryptoScreening, and client.asyncJobs (per D-01, API-05).

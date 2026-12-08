@@ -5,14 +5,16 @@
  * Covers screenWallet, the error-code helper, and the client wiring.
  */
 
-import { describe, it, expect, expectTypeOf } from 'vitest';
-import { http, HttpResponse } from 'msw';
+import { describe, it, expect, expectTypeOf, vi } from 'vitest';
+import { http, HttpResponse, delay } from 'msw';
 import { server } from './setup.js';
 import {
   resolveConfig,
   TypedEmitter,
   HttpClient,
   DeepIDVError,
+  NetworkError,
+  TimeoutError,
   ValidationError,
   InsufficientFundsError,
   NotFoundError,
@@ -29,13 +31,14 @@ const MATCHED = '0x000000000000000000000000000000000000beef';
 const WORKFLOW_ID = '9063dbe0-0f1a-4537-b05a-8d4bf5fde98b';
 
 /** Builds a CryptoScreening backed by a real HttpClient with the given retry setting. */
-function makeCrypto(maxRetries: number) {
+function makeCrypto(maxRetries: number, overrides?: Partial<Parameters<typeof resolveConfig>[0]>) {
   const config = resolveConfig({
     apiKey: 'sk_test_key_1234',
     baseUrl: BASE_URL,
     timeout: 5_000,
     maxRetries,
     initialRetryDelay: 0,
+    ...overrides,
   });
   return new CryptoScreening(new HttpClient(config, new TypedEmitter()));
 }
@@ -113,9 +116,24 @@ describe('CryptoScreening.screenWallet', () => {
     expect(body).toEqual({ wallet_address: ADDRESS, chain: 'ethereum', workflow_id: WORKFLOW_ID });
   });
 
+  it('sends a chain the SDK does not list as given, and returns the one the API reports', async () => {
+    let body: unknown;
+    server.use(
+      http.post(SCREEN_URL, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...SAMPLE_RESULT, chain: 'newchain' });
+      }),
+    );
+
+    const result = await makeCrypto(0).screenWallet({ wallet_address: ADDRESS, chain: 'newchain' });
+
+    expect(body).toEqual({ wallet_address: ADDRESS, chain: 'newchain' });
+    expect(result.chain).toBe('newchain');
+  });
+
   it.each([
     ['an empty address', { wallet_address: '   ', chain: 'ethereum' }],
-    ['an unknown chain', { wallet_address: ADDRESS, chain: 'dogecoin' }],
+    ['an empty chain', { wallet_address: ADDRESS, chain: '' }],
     [
       'a malformed workflow id',
       { wallet_address: ADDRESS, chain: 'ethereum', workflow_id: 'not-a-uuid' },
@@ -199,14 +217,14 @@ describe('CryptoScreening.screenWallet', () => {
     expect(getCryptoErrorCode(offErr)).toBeUndefined();
   });
 
-  it('does not retry a 503, even when the client allows retries', async () => {
+  it('reports SCREENING_UNAVAILABLE as a 500 DeepIDVError and sends the request once', async () => {
     let calls = 0;
     server.use(
       http.post(SCREEN_URL, () => {
         calls++;
         return HttpResponse.json(
           { error: 'temporarily unavailable', code: 'SCREENING_UNAVAILABLE' },
-          { status: 503 },
+          { status: 500 },
         );
       }),
     );
@@ -215,16 +233,67 @@ describe('CryptoScreening.screenWallet', () => {
       .screenWallet(VALID)
       .catch((e: unknown) => e);
 
-    expect(err).toBeInstanceOf(ServiceUnavailableError);
+    expect(err).toBeInstanceOf(DeepIDVError);
+    expect(err).not.toBeInstanceOf(ServiceUnavailableError);
+    expect(err).toMatchObject({ status: 500 });
     expect(getCryptoErrorCode(err)).toBe('SCREENING_UNAVAILABLE');
     expect(calls).toBe(1);
   });
 
-  it('accepts values it does not know about in a successful response', async () => {
+  it('does not retry a plain 500, and it carries no code', async () => {
+    let calls = 0;
+    server.use(
+      http.post(SCREEN_URL, () => {
+        calls++;
+        return HttpResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+      }),
+    );
+
+    const err = await makeCrypto(3)
+      .screenWallet(VALID)
+      .catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(DeepIDVError);
+    expect(err).toMatchObject({ status: 500 });
+    expect(getCryptoErrorCode(err)).toBeUndefined();
+    expect(calls).toBe(1);
+  });
+
+  it('does not retry a network failure, even when the client allows retries', async () => {
+    const failingFetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const err = await makeCrypto(3, { fetch: failingFetch as typeof globalThis.fetch })
+      .screenWallet(VALID)
+      .catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(NetworkError);
+    expect(failingFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry a timeout, even when the client allows retries', async () => {
+    let calls = 0;
+    server.use(
+      http.post(SCREEN_URL, async () => {
+        calls++;
+        await delay(500);
+        return HttpResponse.json(SAMPLE_RESULT);
+      }),
+    );
+
+    const err = await makeCrypto(3, { timeout: 50 })
+      .screenWallet(VALID)
+      .catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(TimeoutError);
+    expect(calls).toBe(1);
+  });
+
+  it('accepts values it does not know about in a successful response and drops unlisted fields', async () => {
     server.use(
       http.post(SCREEN_URL, () =>
         HttpResponse.json({
           ...SAMPLE_RESULT,
+          chain: 'newchain',
           asset: 'NEWCOIN',
           signals: [{ ...SAMPLE_SIGNAL, type: 'future_signal', severity: 'extreme' }],
           extra_field: true,
@@ -234,16 +303,25 @@ describe('CryptoScreening.screenWallet', () => {
 
     const result = await makeCrypto(0).screenWallet(VALID);
 
+    expect(result.chain).toBe('newchain');
     expect(result.asset).toBe('NEWCOIN');
     expect(result.signals[0]?.type).toBe('future_signal');
+    expect(result).not.toHaveProperty('extra_field');
   });
 
-  it('rejects a response with an action it does not know, because callers branch on it', async () => {
-    server.use(
-      http.post(SCREEN_URL, () => HttpResponse.json({ ...SAMPLE_RESULT, action: 'quarantine' })),
-    );
+  it.each([
+    ['an action it does not know', { ...SAMPLE_RESULT, action: 'quarantine' }],
+    ['a body that is not a result', { ok: true }],
+  ])('throws invalid_response carrying the raw body for %s', async (_label, body) => {
+    server.use(http.post(SCREEN_URL, () => HttpResponse.json(body)));
 
-    await expect(makeCrypto(0).screenWallet(VALID)).rejects.toThrow();
+    const err = await makeCrypto(0)
+      .screenWallet(VALID)
+      .catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(DeepIDVError);
+    expect(err).not.toBeInstanceOf(ValidationError);
+    expect(err).toMatchObject({ code: 'invalid_response', response: { body } });
   });
 
   it('types the verdict as the closed sets callers branch on', () => {
@@ -271,8 +349,8 @@ describe('getCryptoErrorCode', () => {
 });
 
 describe('DeepIDV client', () => {
-  it('exposes the crypto namespace', () => {
+  it('exposes the cryptoScreening namespace', () => {
     const client = new DeepIDV({ apiKey: 'sk-test' });
-    expect(typeof client.crypto.screenWallet).toBe('function');
+    expect(typeof client.cryptoScreening.screenWallet).toBe('function');
   });
 });

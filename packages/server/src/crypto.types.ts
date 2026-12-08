@@ -9,7 +9,8 @@
  * exception. The values callers branch on (`category`, `action`) are strict
  * enums. Descriptive or open-ended values (chain, asset, signal type and
  * severity, proximity status and coverage) are plain strings, with the values
- * known today listed in each field's JSDoc.
+ * known today listed in each field's JSDoc. Fields the schemas do not list are
+ * dropped from the result, as in the SDK's other documented response shapes.
  *
  * @module crypto.types
  */
@@ -21,11 +22,13 @@ import { z } from 'zod';
 // ---------------------------------------------------------------------------
 
 /**
- * Chains the screening endpoint accepts.
+ * Chains the screening endpoint accepts today.
  *
  * Mirrors `CHAIN_IDS` in `@deep-identity-inc/deepidv-shared-deps`
  * (`crypto/chains`). It is copied by hand because this package depends on zod
- * only, so add a chain here when the API adds one.
+ * only. It feeds `CryptoChain` and autocomplete, nothing else: the SDK does
+ * not check `chain` against it, so a chain the API adds works without an SDK
+ * update, and the API rejects a chain it does not know.
  */
 export const CRYPTO_CHAIN_IDS = [
   'bitcoin',
@@ -43,37 +46,50 @@ export const CRYPTO_CHAIN_IDS = [
   'dash',
 ] as const;
 
-/** Schema for a chain the screening endpoint accepts. */
-export const CryptoChainSchema = z.enum(CRYPTO_CHAIN_IDS);
+/** A chain the screening endpoint accepts today. */
+export type CryptoChain = (typeof CRYPTO_CHAIN_IDS)[number];
 
-/** A chain the screening endpoint accepts. */
-export type CryptoChain = z.infer<typeof CryptoChainSchema>;
+/**
+ * A chain as sent and returned: one of the known chains, which autocomplete,
+ * or any other string.
+ */
+export type CryptoChainValue = CryptoChain | (string & Record<never, never>);
 
 // ---------------------------------------------------------------------------
 // Input
 // ---------------------------------------------------------------------------
 
 /**
- * Input schema for `crypto.screenWallet()`.
+ * Input schema for `cryptoScreening.screenWallet()`.
  *
  * The API validates the address syntax against `chain`; the SDK only checks
- * that it is present and a sensible length.
+ * that the address is present and a sensible length, and that `chain` is not
+ * empty.
  */
 export const CryptoScreenWalletInputSchema = z.object({
   /** Wallet address to screen (1-128 characters after trimming). */
   wallet_address: z.string().trim().min(1).max(128),
-  /** Blockchain the address belongs to. */
-  chain: CryptoChainSchema,
+  /**
+   * Blockchain the address belongs to. The API rejects a chain it does not
+   * know with a 400.
+   */
+  chain: z.string().min(1),
   /**
    * Optional workflow in your organization with a crypto wallet screening
    * step. Its settings decide the result. Omit it to screen under the
    * platform defaults.
    */
-  workflow_id: z.guid().optional(),
+  workflow_id: z.uuid().optional(),
 });
 
-/** Input for `crypto.screenWallet()`. */
-export type CryptoScreenWalletInput = z.input<typeof CryptoScreenWalletInputSchema>;
+/** Input for `cryptoScreening.screenWallet()`. */
+export type CryptoScreenWalletInput = Omit<
+  z.input<typeof CryptoScreenWalletInputSchema>,
+  'chain'
+> & {
+  /** Blockchain the address belongs to. */
+  chain: CryptoChainValue;
+};
 
 // ---------------------------------------------------------------------------
 // Result
@@ -131,7 +147,7 @@ export const CryptoProximitySchema = z.object({
 });
 
 /**
- * Result schema for `crypto.screenWallet()`.
+ * Result schema for `cryptoScreening.screenWallet()`.
  *
  * `category` and `action` are closed sets that callers branch on, so they are
  * strict. `action` is `block` only when `sanctioned` is true.
@@ -139,6 +155,7 @@ export const CryptoProximitySchema = z.object({
 export const CryptoScreenResultSchema = z.object({
   /** The normalised address that was screened. */
   address: z.string(),
+  /** The chain that was screened. */
   chain: z.string(),
   asset: z.string().nullable(),
   /** 0 to 100. */
@@ -175,8 +192,11 @@ export const CryptoScreenResultSchema = z.object({
   screened_at: z.string(),
 });
 
-/** Result of `crypto.screenWallet()`. */
-export type CryptoScreenResult = z.infer<typeof CryptoScreenResultSchema>;
+/** Result of `cryptoScreening.screenWallet()`. */
+export type CryptoScreenResult = Omit<z.infer<typeof CryptoScreenResultSchema>, 'chain'> & {
+  /** The chain that was screened. */
+  chain: CryptoChainValue;
+};
 /** One signal that contributed to a crypto screen's score. */
 export type CryptoSignal = z.infer<typeof CryptoSignalSchema>;
 
@@ -185,9 +205,12 @@ export type CryptoSignal = z.infer<typeof CryptoSignalSchema>;
 // ---------------------------------------------------------------------------
 
 /**
- * Error codes the screening endpoint puts in the response body. The gateway
- * can collapse the status of a 4xx to 400, so the code is the reliable way to
- * tell failures apart. Read it with `getCryptoErrorCode()`.
+ * Error codes the screening endpoint puts in the response body.
+ *
+ * Read one with `getCryptoErrorCode()`. The gateway passes 401, 402, 403, 404,
+ * 409, 413, 422 and 429 through, turns any other 4xx into 400, and turns every
+ * 5xx into 500. So `SCREENING_UNAVAILABLE` arrives as a 500, and the code is
+ * how to tell it from other 500s.
  */
 export const CRYPTO_ERROR_CODES = [
   'INVALID_ADDRESS',
