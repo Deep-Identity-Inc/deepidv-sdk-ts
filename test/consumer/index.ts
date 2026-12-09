@@ -245,3 +245,28 @@ void _sign;
 void _import;
 void _htu;
 void _scope;
+
+// --- Crypto screening ---
+import { CRYPTO_CHAIN_IDS, getCryptoErrorCode } from '@deepidv/server';
+import type {
+  CryptoChain,
+  CryptoErrorCode,
+  CryptoScreenResult,
+  CryptoScreenWalletInput,
+} from '@deepidv/server';
+
+const _cryptoChain: CryptoChain = CRYPTO_CHAIN_IDS[0];
+const _cryptoInput: CryptoScreenWalletInput = { wallet_address: '0x0', chain: _cryptoChain };
+const _cryptoOpenChain: CryptoScreenWalletInput = {
+  wallet_address: '0x0',
+  chain: 'a-new-chain',
+};
+type CryptoScreenWallet = DeepIDV['cryptoScreening']['screenWallet'];
+const _cryptoParams: Parameters<CryptoScreenWallet>[0] = _cryptoInput;
+const _cryptoAction: CryptoScreenResult['action'] = 'step-up';
+const _cryptoCode: CryptoErrorCode | undefined = getCryptoErrorCode(new Error('x'));
+
+void _cryptoParams;
+void _cryptoOpenChain;
+void _cryptoAction;
+void _cryptoCode;
