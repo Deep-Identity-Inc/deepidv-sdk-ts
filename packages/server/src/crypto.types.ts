@@ -64,16 +64,16 @@ export type CryptoChainValue = CryptoChain | (string & Record<never, never>);
  *
  * The API validates the address syntax against `chain`; the SDK only checks
  * that the address is present and a sensible length, and that `chain` is not
- * empty.
+ * blank.
  */
 export const CryptoScreenWalletInputSchema = z.object({
   /** Wallet address to screen (1-128 characters after trimming). */
   wallet_address: z.string().trim().min(1).max(128),
   /**
-   * Blockchain the address belongs to. The API rejects a chain it does not
-   * know with a 400.
+   * Blockchain the address belongs to (trimmed). The API rejects a chain it
+   * does not know with a 400.
    */
-  chain: z.string().min(1),
+  chain: z.string().trim().min(1),
   /**
    * Optional workflow in your organization with a crypto wallet screening
    * step. Its settings decide the result. Omit it to screen under the
@@ -208,9 +208,11 @@ export type CryptoSignal = z.infer<typeof CryptoSignalSchema>;
  * Error codes the screening endpoint puts in the response body.
  *
  * Read one with `getCryptoErrorCode()`. The gateway passes 401, 402, 403, 404,
- * 409, 413, 422 and 429 through, turns any other 4xx into 400, and turns every
- * 5xx into 500. So `SCREENING_UNAVAILABLE` arrives as a 500, and the code is
- * how to tell it from other 500s.
+ * 409, 413, 422 and 429 through, turns any other 4xx the API returns into 400,
+ * and turns the API's 5xx responses into 500. A 5xx the gateway produces
+ * itself, such as a gateway timeout, can arrive with another status. So
+ * `SCREENING_UNAVAILABLE` arrives as a 500, and the code is how to tell it from
+ * any other 5xx, whose outcome is unknown.
  */
 export const CRYPTO_ERROR_CODES = [
   'INVALID_ADDRESS',

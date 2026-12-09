@@ -98,7 +98,7 @@ describe('CryptoScreening.screenWallet', () => {
     expect(result).toEqual(SAMPLE_RESULT);
   });
 
-  it('trims the address and sends workflow_id when given', async () => {
+  it('trims the address and chain and sends workflow_id when given', async () => {
     let body: unknown;
     server.use(
       http.post(SCREEN_URL, async ({ request }) => {
@@ -109,7 +109,7 @@ describe('CryptoScreening.screenWallet', () => {
 
     await makeCrypto(0).screenWallet({
       wallet_address: `  ${ADDRESS}  `,
-      chain: 'ethereum',
+      chain: ' ethereum ',
       workflow_id: WORKFLOW_ID,
     });
 
@@ -134,6 +134,7 @@ describe('CryptoScreening.screenWallet', () => {
   it.each([
     ['an empty address', { wallet_address: '   ', chain: 'ethereum' }],
     ['an empty chain', { wallet_address: ADDRESS, chain: '' }],
+    ['a blank chain', { wallet_address: ADDRESS, chain: '   ' }],
     [
       'a malformed workflow id',
       { wallet_address: ADDRESS, chain: 'ethereum', workflow_id: 'not-a-uuid' },
